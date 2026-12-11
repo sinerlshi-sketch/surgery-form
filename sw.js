@@ -1,6 +1,6 @@
 // Service worker — network-first for freshness, cache fallback for offline.
 // Bump CACHE when assets change to evict stale entries.
-const CACHE = 'surgery-form-v4';
+const CACHE = 'surgery-form-v5';
 const ASSETS = [
   './',
   './index.html',

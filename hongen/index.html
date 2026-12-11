@@ -56,6 +56,8 @@ textarea { resize: vertical; min-height: 60px; }
   .fee-row label { min-width: auto; }
   .fee-row input { width: 100%; }
 }
+.ref-links { font-size: 13px; color: #777; margin-top: 12px; line-height: 1.9; border-top: 1px dashed #e3f4f1; padding-top: 8px; }
+.ref-links a { word-break: break-all; }
 </style>
 </head>
 <body>
@@ -147,6 +149,7 @@ textarea { resize: vertical; min-height: 60px; }
 <div class="section">
 <div class="section-title">自費耗材</div>
 <div class="checkbox-group" id="consumables"></div>
+<div class="ref-links" id="consumableRefs"><div>耗材說明請參考：</div><div id="consumableRefLinks"></div></div>
 </div>
 
 <!-- Other Fees -->
@@ -490,9 +493,14 @@ function generate() {
   }
 
   lines.push('');
+  lines.push('耗材說明請參考：');
+  consumableRefLinks().forEach(l => lines.push(l.url));
+
+  lines.push('');
   lines.push('────────────');
   lines.push(HOSPITAL_FOOTER);
 
+  updateRefLinks();
   document.getElementById('preview').textContent = lines.join('\n');
 }
 
@@ -529,8 +537,36 @@ function copyText() {
   });
 }
 
+// 耗材說明參考連結：依「診斷＋手術」文字判斷鼻部／咽喉；判斷不出或兩者都有 → 兩個都列
+const REF_NASAL_URL = 'https://goodent.com.tw/nasal-surgery-adjuncts';
+const REF_THROAT_URL = 'https://goodent.com.tw/throat-surgery-adjuncts';
+const REF_NASAL_RE = /鼻/;
+const REF_THROAT_RE = /扁桃|腺樣|懸雍|懸壅|咽|喉|舌根|會厭|軟顎|顎咽|口咽|鼾/;
+function consumableRefLinks() {
+  const text = document.getElementById('diagnosis').value + ' ' + document.getElementById('surgery').value;
+  const nasal = REF_NASAL_RE.test(text);
+  const throat = REF_THROAT_RE.test(text);
+  const links = [];
+  if (nasal && !throat) links.push({ url: REF_NASAL_URL, label: '鼻腔手術自費耗材' });
+  else if (throat && !nasal) links.push({ url: REF_THROAT_URL, label: '咽喉手術自費耗材' });
+  else {
+    links.push({ url: REF_NASAL_URL, label: '鼻腔手術自費耗材' });
+    links.push({ url: REF_THROAT_URL, label: '咽喉手術自費耗材' });
+  }
+  return links;
+}
+function updateRefLinks() {
+  const box = document.getElementById('consumableRefLinks');
+  if (!box) return;
+  box.innerHTML = consumableRefLinks().map(l =>
+    `<div><a href="${l.url}" target="_blank" rel="noopener" style="color:#1a73e8;">${l.label}：${l.url}</a></div>`
+  ).join('');
+}
+
 // Init
 renderConsumables();
+['diagnosis', 'surgery'].forEach(id => document.getElementById(id).addEventListener('input', updateRefLinks));
+updateRefLinks();
 generate();
 
 // PWA service worker (offline support)
